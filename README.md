@@ -1,77 +1,80 @@
-<div align="center">
-  <!-- You can replace this with your actual app icon if hosted, or leave it to show a sleek text header -->
-  <h1>SafeSight</h1>
-  <p><strong>The most advanced personal safety engine ever created.</strong></p>
-</div>
+# SafeSight — Privacy-First Encrypted Personal Safety App
+
+[![Release APK v1.0.0](https://img.shields.io/badge/Android_APK-v1.0.0_(56.8_MB)-22C55E?style=flat-square)](https://github.com/Parth-Aish/SafeSight/releases/tag/v1.0.0)
+[![Flutter](https://img.shields.io/badge/Flutter-Dart_3.5+-02569B?style=flat-square)](https://flutter.dev/)
+[![Kraft Think Hackathon](https://img.shields.io/badge/Kraft_Think_Hackathon-1st_Runner--Up-000000?style=flat-square)](https://github.com/Parth-Aish/SafeSight/releases/tag/v1.0.0)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
+
+**Download Verified Android Release (`v1.0.0`, 56.8 MB):** [app-release.apk](https://github.com/Parth-Aish/SafeSight/releases/latest/download/app-release.apk)  
+**Product Showcase & Interactive Demo:** https://parth-aishpunani.vercel.app/safesight/
+
+SafeSight is a cross-platform Flutter safety application engineered so live location stays **end-to-end encrypted**, distress audio processing stays **on-device**, and SOS beacons keep working **offline via Bluetooth mesh** when cell networks fail. Awarded **1st Runner-Up at Kraft Think Hackathon** (converting the live pitch into an internship offer).
 
 ---
 
-At SafeSight, we believe that personal safety is not a luxury, and privacy is a fundamental human right. 
+## System Architecture
 
-SafeSight is a paradigm shift in how we think about personal security. It's a beautifully designed, ultra-reliable safety companion that lives seamlessly on your device. We engineered it from the ground up to operate strictly on open-source, zero-cost technologies, ensuring that world-class protection is accessible to everyone. 
+```mermaid
+flowchart LR
+    DEV["User Device (Flutter)"] --> CRYPTO["X25519 + XSalsa20-Poly1305<br/>(Pure-Dart NaCl-compatible E2EE)"]
+    CRYPTO --> FS["Cloud Firestore<br/>Blind Ciphertext Relay Only"]
+    FS --> GUARD["Paired Guardian Device<br/>Decrypts with Shared Secret"]
 
-## Pro-Level Security. Uncompromising Privacy.
-
-We challenged ourselves to build an architecture that protects you without ever compromising your data. The result is nothing short of magical.
-
-### Post-Quantum Encrypted Live Sessions
-We’ve implemented state-of-the-art End-to-End Encryption using Libsodium (X25519) and Kyber primitives. When you activate a live session, your location coordinates are transformed into opaque ciphertexts before they ever leave your device. Our servers see nothing. Only your trusted, paired guardians hold the keys to decrypt your location. It’s security that’s ready for the quantum future.
-
-### Edge Neural Audio Intelligence
-Why send your environment's audio to the cloud when your device is powerful enough to process it locally? Our on-device TFLite audio classifier service monitors for high-confidence scream and distress frequencies entirely offline. The microphone feed is processed in real-time on the edge, and the data is immediately discarded. Your voice never leaves your phone.
-
-### Offline Mesh Relay
-When network connectivity drops, SafeSight doesn't stop. Our custom Flutter BLE beacon fallback service automatically begins broadcasting encrypted SOS payloads locally. It creates an invisible, resilient mesh network to alert nearby devices when you need help most. 
-
-### Deterministic AI Risk Scoring
-SafeSight interfaces directly with Gemini 1.5 Flash to synthesize nearby verified safety infrastructure—like police stations and hospitals via Overpass—with recent incident data. It generates real-time, deterministic risk scores for your environment, empowering you with unparalleled situational awareness.
-
-### Walk With Me Mode
-A tactical routing engine designed for unpredictable situations. It features hardware-accelerated shake detection, discreet duress PIN verification, and snatch-verification timeouts. It’s like having a trusted guardian walking right beside you, every step of the way.
-
-### Liquid Smooth UI Architecture
-We built SafeSight using a custom caching and IndexedStack architecture. The map states remain active, delivering a zero-lag, liquid-smooth experience that feels incredibly responsive. It just works.
-
----
-
-## 🛠️ The Technology Behind the Magic
-
-SafeSight is built on a foundation of industry-leading, open-source technologies:
-
-- **Framework**: Flutter (SDK ^3.5.0) for a beautiful, natively compiled experience.
-- **State Management**: Riverpod (`flutter_riverpod`) for robust, scalable state.
-- **Routing**: GoRouter for seamless navigation.
-- **Maps**: `flutter_map`, OpenStreetMap, Overpass, and OSRM for dynamic, zero-cost routing.
-- **Cryptography**: `libsodium` / `crypto` for uncompromising security.
-- **Backend**: Firebase / Firestore (acting strictly as a blind relay).
-
----
-
-## 🚀 Getting Started
-
-Experience the future of personal safety today.
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Parth-Aish/SafeSight.git
-   ```
-2. **Install dependencies:**
-   ```bash
-   flutter pub get
-   ```
-3. **Run the App:**
-   ```bash
-   flutter run
-   ```
-
-To build a highly optimized release APK:
-```bash
-flutter build apk --release
+    DEV --> AUDIO["On-Device Audio Monitor<br/>(Amplitude Heuristics · 0 Bytes Uploaded)"]
+    DEV --> BLE["Offline BLE Beacon Layer<br/>(SOS Payload Encoding · Platform-Channel Ready)"]
+    DEV --> GEM["Gemini 1.5 Flash Risk Scoring<br/>+ Overpass Police/Hospital Context"]
 ```
 
 ---
 
-<div align="center">
-  <p><em>Privacy is not an option. It's built in.</em></p>
-  <p><strong>Stay Safe. Stay Secure.</strong></p>
-</div>
+## Core Engineering Features
+- **End-to-End Encrypted Live Location (`crypto_service.dart`):** Implements **X25519 Diffie-Hellman** key agreement and **XSalsa20-Poly1305** authenticated encryption (NaCl / Libsodium-compatible pure-Dart primitives to avoid native FFI build failures). Firestore stores only opaque `(nonce, ciphertext)` payloads—zero plaintext GPS coordinates leave the device.
+- **On-Device Distress Audio Monitoring (`audio_classifier_service.dart`):** Captures 16 kHz microphone audio locally via `record` and runs amplitude-envelope heuristics every 200 ms with zero cloud audio upload (designed as a drop-in interface for TFLite YAMNet).
+- **Offline BLE Beacon Encoding Layer (`ble_beacon_service.dart`):** Encodes compact SHA-256-hashed SOS payloads and manages offline broadcast intent (platform-channel ready for native Android BLE Advertiser / iOS CoreBluetooth peripheral advertising).
+- **Context-Aware AI Risk Scoring (`gemini_risk_datasource.dart`):** Calls `gemini-1.5-flash` to synthesize nearby verified infrastructure (police stations, hospitals via OpenStreetMap Overpass API) into structured risk telemetry.
+- **Walk With Me & Emergency UX:** Shake detection, duress PIN flow, active SOS controls, and cached `IndexedStack` map state (`flutter_map` + OSRM routing).
+
+> **Implementation & Security Transparency:** This build explicitly documents prototype boundaries inside code comments: (1) X25519 keys currently persist in `SharedPreferences` (`base64`-encoded) with `flutter_secure_storage` and native `flutter_sodium` FFI noted for hardened production; (2) post-quantum Kyber encapsulation is not implemented in this build; (3) audio classification currently uses amplitude heuristics (TFLite YAMNet swap-in planned); and (4) BLE peripheral radio advertising requires platform-channel hooks on Android/iOS.
+
+---
+
+## Tech Stack
+- **Mobile:** Flutter (`SDK ^3.5.0`), Dart, Riverpod (`flutter_riverpod`), GoRouter
+- **Maps & Routing:** `flutter_map`, OpenStreetMap, Overpass API, OSRM
+- **Crypto & Privacy:** Pure-Dart X25519 + XSalsa20-Poly1305 (`crypto_service.dart`), Firebase Firestore blind relay
+- **AI & Sensors:** `google_generative_ai` (`gemini-1.5-flash`), `record`, `sensors_plus`, `geolocator`, `flutter_background_service`
+
+---
+
+## Project Structure
+```text
+SafeSight/
+├── lib/
+│   ├── core/theme/ & utils/            # Theme tokens & reliable GPS helper
+│   ├── features/                       # Auth, dashboard, SOS & settings UI
+│   └── src/
+│       ├── core/crypto/                # X25519 + XSalsa20-Poly1305 service & payload
+│       └── features/
+│           ├── emergency/data/         # On-device audio & BLE beacon fallback
+│           └── safety_scan/data/       # Gemini 1.5 Flash risk scoring datasource
+├── android/ & ios/ & web/              # Platform targets
+├── firestore.rules & firebase.json     # Firestore relay security rules
+├── ACCURACY_AND_BENCHMARKS.md          # Evaluation notes
+└── pubspec.yaml                        # Dart/Flutter dependencies
+```
+
+---
+
+## Local Quickstart
+```bash
+git clone https://github.com/Parth-Aish/SafeSight.git
+cd SafeSight
+flutter pub get
+flutter run
+
+# Build optimized release APK
+flutter build apk --release
+```
+
+## License
+MIT © [Parth Aishpunani](https://github.com/Parth-Aish)
